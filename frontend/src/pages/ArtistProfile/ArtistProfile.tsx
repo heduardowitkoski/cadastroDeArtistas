@@ -62,5 +62,5 @@ export default function ArtistProfile(){
     {pdfOpen&&pdf&&<Suspense fallback={<p role="status">Carregando visualizador de PDF…</p>}><PdfPreview url={assetUrl(pdf.url)!} name={pdf.name} onClose={()=>setPdfOpen(false)}/></Suspense>}
     {lightbox!==null&&gallery[lightbox]&&<div className="profile-lightbox-backdrop" onClick={()=>setLightbox(null)}><div className="profile-lightbox" role="dialog" aria-modal="true" aria-labelledby="gallery-title" ref={lightboxRef} tabIndex={-1} onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='ArrowRight'){e.preventDefault();move(1)}if(e.key==='ArrowLeft'){e.preventDefault();move(-1)}}}><button className="profile-lightbox-close" onClick={()=>setLightbox(null)} aria-label="Fechar galeria"><X aria-hidden="true"/></button><h2 id="gallery-title">Galeria de {name}</h2><img src={assetUrl(gallery[lightbox].url)} alt={gallery[lightbox].name}/><div className="profile-lightbox-controls"><button className="btn btn-secondary" onClick={()=>move(-1)} disabled={gallery.length<2}><ChevronLeft aria-hidden="true"/>Anterior</button><p role="status">Imagem {lightbox+1} de {gallery.length}</p><button className="btn btn-secondary" onClick={()=>move(1)} disabled={gallery.length<2}>Próxima<ChevronRight aria-hidden="true"/></button></div></div></div>}
     </>}
-  </main><Footer/></div>
+  </main><Footer catalogTheme/></div>
 }

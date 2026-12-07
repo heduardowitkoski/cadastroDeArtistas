@@ -8,3 +8,68 @@
 
 .profile-share-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:10px;background:var(--bg-card);border-radius:10px;width:fit-content;max-width:100%}.profile-share-options .btn{font-size:14px;min-height:44px}
 .profile-video-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;margin-top:16px}.profile-video-list video{width:100%;max-height:420px;aspect-ratio:16/9;border-radius:12px;background:#0b1220}
+
+/* Identidade azul da página pública do catálogo, sem alterar o tema global legado. */
+.artist-profile-page {
+  --bg-primary: #f8fafd;
+  --bg-secondary: #eaf2ff;
+  --bg-card-hover: #f4f8ff;
+  --border: #dce6f4;
+  --border-hover: rgba(7, 87, 223, .45);
+  --purple-primary: #0757df;
+  --purple-light: #3374ff;
+  --purple-dark: #0346b8;
+  --purple-glow: rgba(7, 87, 223, .15);
+  --navy: #11163e;
+  --text-primary: #11163e;
+  --text-secondary: #465479;
+  --text-muted: #647296;
+}
+
+.profile-cover-shade { background: rgba(17, 22, 62, .78); }
+.profile-favorite { background: rgba(17, 22, 62, .72); }
+.profile-summary { border-color: var(--border); }
+.profile-lightbox-backdrop { background: rgba(17, 22, 62, .9); }
+.artist-profile-page :is(a, button):focus-visible { outline-color: #0757df; }
+.portal-header--artist-profile :is(a, button):focus-visible {
+  outline: 3px solid #0757df;
+  outline-offset: 2px;
+}
+
+html:has(.artist-profile-page) { scrollbar-color: #0757df #eaf2ff; }
+html:has(.artist-profile-page)::-webkit-scrollbar-track { background: #eaf2ff; }
+html:has(.artist-profile-page)::-webkit-scrollbar-thumb { background: #0757df; }
+
+.portal-header--artist-profile {
+  --bg-secondary: #eaf2ff;
+  --border: #dce6f4;
+  --border-hover: rgba(7, 87, 223, .45);
+  --purple-primary: #0757df;
+  --purple-dark: #0346b8;
+  --purple-glow: rgba(7, 87, 223, .15);
+  --text-primary: #11163e;
+  --text-secondary: #465479;
+  --text-muted: #647296;
+}
+
+.portal-header--artist-profile .brand-subtitle { color: #0757df; }
+.portal-header--artist-profile .mobile-menu-drawer a:is(:hover, :focus-visible) {
+  color: #0757df;
+  background: #eaf2ff;
+}
+.portal-header--artist-profile .mobile-menu-drawer a:focus-visible {
+  outline-color: #0757df;
+}
+
+.artist-profile-page .portal-footer--catalog {
+  background: #102b59 !important;
+  color: #e4edfb !important;
+}
+.artist-profile-page .portal-footer--catalog .footer-brand span,
+.artist-profile-page .portal-footer--catalog h2 { color: #f5f8ff !important; }
+.artist-profile-page .portal-footer--catalog p { color: #b8cbe8 !important; }
+.artist-profile-page .portal-footer--catalog a { color: #d2e1f6 !important; }
+.artist-profile-page .portal-footer--catalog a:hover { color: #fff !important; }
+.artist-profile-page .portal-footer--catalog > div > div:last-child {
+  border-top-color: rgba(210, 225, 246, .2) !important;
+}

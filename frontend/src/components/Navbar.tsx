@@ -18,6 +18,7 @@ export function Navbar({ activePage, onCatalogSearch, showPublicLinks = true, sh
 
   const menuButton = useRef<HTMLButtonElement>(null);
   const pathname = location.pathname;
+  const isArtistProfile = /^\/artistas\/\d+$/.test(pathname);
 
   const isNavActive = (path: string, pageKey?: string) => {
     if (activePage && pageKey === activePage) return true;
@@ -25,7 +26,7 @@ export function Navbar({ activePage, onCatalogSearch, showPublicLinks = true, sh
   };
 
   return (
-    <header className={`portal-header${onCatalogSearch ? " portal-header--catalog" : ""}${activePage === "cadastro" ? " portal-header--registration" : ""}`} onKeyDown={(event) => { if (event.key === "Escape" && mobileMenuOpen) { setMobileMenuOpen(false); menuButton.current?.focus(); } }}>
+    <header className={`portal-header${onCatalogSearch ? " portal-header--catalog" : ""}${activePage === "cadastro" ? " portal-header--registration" : ""}${isArtistProfile ? " portal-header--artist-profile" : ""}`} onKeyDown={(event) => { if (event.key === "Escape" && mobileMenuOpen) { setMobileMenuOpen(false); menuButton.current?.focus(); } }}>
       <div className="container header-content">
         {/* Marca / Logo */}
         <Link to="/" className="header-brand" style={{ textDecoration: "none" }} aria-label="Cadastro Municipal de Artistas — Página inicial">
