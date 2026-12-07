@@ -827,10 +827,18 @@ export default function CadastroArtista() {
                     <label htmlFor="artista-lgpd-aceite" className="artista-lgpd-content">
                       <strong className="artista-lgpd-title"><ShieldCheck size={21} aria-hidden="true" /> Proteção de dados e privacidade (LGPD)</strong>
                       <span id="artista-lgpd-copy" className="artista-lgpd-copy">
-                        Ao enviar, você concorda que seus dados serão tratados conforme a LGPD para fins de divulgação cultural no município de Bagé.
+                        Declaro que li e estou ciente dos termos apresentados, concordando com o tratamento dos dados fornecidos para as finalidades do Cadastro Municipal de Artistas e do Catálogo Municipal de Artistas.
                       </span>
                       <span id="artista-lgpd-hint" className="artista-lgpd-hint">Obrigatório para enviar o cadastro para análise.</span>
                     </label>
+                    <a
+                      className="artista-lgpd-document-link"
+                      href="/documentos/termo-ciencia-autorizacao-tratamento-dados-pessoais.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <FileText size={16} aria-hidden="true" /> Abrir Termo de Ciência completo (PDF)
+                    </a>
                   </div>
                   <fieldset className="communication-consent">
                     <legend>Comunicados culturais (opcional)</legend>

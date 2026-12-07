@@ -453,12 +453,30 @@
 }
 .artista-lgpd-copy { display: block; font-size: 15px; font-weight: 600; }
 .artista-lgpd-hint { display: block; margin-top: 7px; color: #0757df; font-size: 13px; font-weight: 700; }
+.artista-lgpd-document-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  margin-top: 10px;
+  color: #0757df;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.artista-lgpd-document-link:focus-visible {
+  outline: 3px solid rgba(7, 87, 223, .38);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
 
 @media (max-width: 640px) {
   .artista-lgpd { gap: 11px; padding: 16px; font-size: 14px; }
   .artista-lgpd-title { align-items: flex-start; font-size: 16px; }
   .artista-lgpd-copy { font-size: 14px; }
   .artista-lgpd-hint { font-size: 12px; }
+  .artista-lgpd-document-link { font-size: 13px; }
 }
 
 /* Senha no cadastro */
