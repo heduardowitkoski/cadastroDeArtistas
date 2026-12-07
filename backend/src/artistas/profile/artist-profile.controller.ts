@@ -18,6 +18,8 @@ import {
   CanActivate,
   ExecutionContext,
   HttpException,
+  Req,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response, Request } from 'express';
@@ -25,8 +27,11 @@ import { createHash } from 'crypto';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AdminOnly } from '../../auth/admin-only.decorator';
+import { SupabaseAuthGuard } from '../../auth/supabase-auth.guard';
+import type { AuthenticatedRequest } from '../../auth/authenticated-request';
 import { ArtistasService } from '../artistas.service';
 import { CreateArtistaDto } from '../dto/create-artista.dto';
+import { SelfUpdateArtistaDto } from '../dto/self-update-artista.dto';
 import { ArtistProfileService } from './artist-profile.service';
 import { ArtistEventDto } from './event.dto';
 import { MAX_FILE_BYTES, prepareMedia } from './media-validation';
@@ -103,6 +108,63 @@ export class ArtistProfileController {
     private readonly profile: ArtistProfileService,
     private readonly artists: ArtistasService,
   ) {}
+
+  private ownerEmail(req: AuthenticatedRequest) {
+    const user = req.authenticatedUser;
+    if (!user?.email || !user.email_confirmed_at)
+      throw new UnauthorizedException('Confirme o e-mail da conta para acessar o perfil.');
+    return user.email.trim().toLowerCase();
+  }
+
+  @Get('me')
+  @UseGuards(SupabaseAuthGuard)
+  async myProfile(@Req() req: AuthenticatedRequest) {
+    const artist = await this.artists.findByOwnerEmail(this.ownerEmail(req));
+    const media = await this.profile.ownerMedia(Number(artist.id));
+    return { ...artist, media };
+  }
+
+  @Put('me')
+  @UseGuards(SupabaseAuthGuard)
+  updateMyProfile(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: SelfUpdateArtistaDto,
+  ) {
+    return this.artists.updateByOwnerEmail(this.ownerEmail(req), dto);
+  }
+
+  @Post('me/midias')
+  @UseGuards(SupabaseAuthGuard, ProfileWriteLimit)
+  @UseInterceptors(uploads)
+  async uploadMyMedia(
+    @Req() req: AuthenticatedRequest,
+    @UploadedFiles() files: MediaFiles,
+    @Body() body: Record<string, unknown>,
+  ) {
+    if (Object.keys(body).length)
+      throw new BadRequestException('Envie somente os arquivos selecionados.');
+    const artist = await this.artists.findByOwnerEmail(this.ownerEmail(req));
+    const prepared = await prepareMedia(files);
+    if (!prepared.length)
+      throw new BadRequestException('Selecione ao menos um arquivo.');
+    const saved = await this.profile.store(Number(artist.id), prepared);
+    await this.artists.markOwnerProfilePending(this.ownerEmail(req));
+    return saved;
+  }
+
+  @Delete('me/midias/:mediaId')
+  @UseGuards(SupabaseAuthGuard)
+  async removeMyMedia(
+    @Req() req: AuthenticatedRequest,
+    @Param('mediaId', new ParseUUIDPipe({ version: '4' })) mediaId: string,
+  ) {
+    const email = this.ownerEmail(req);
+    const artist = await this.artists.findByOwnerEmail(email);
+    const removed = await this.profile.removeMedia(Number(artist.id), mediaId);
+    await this.artists.markOwnerProfilePending(email);
+    return removed;
+  }
+
   @Post('com-midias')
   @UseGuards(ProfileWriteLimit)
   @UseInterceptors(uploads)

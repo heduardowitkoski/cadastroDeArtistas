@@ -6,7 +6,7 @@ import ComoFunciona from './pages/ComoFunciona/ComoFunciona'
 import Login from './pages/Admin/Login'
 import AdminDashboard from './pages/Admin/AdminDashboard'
 import ArtistaLogin from './pages/Artista/ArtistaLogin'
-import EdicaoIndisponivel from './pages/Artista/EdicaoIndisponivel'
+import EditarCadastro from './pages/Artista/EditarCadastro'
 import CancelarInscricao from './pages/Comunicacao/CancelarInscricao'
 import { PrivateRoute } from './components/PrivateRoute'
 import { Navbar } from './components/Navbar'
@@ -54,7 +54,7 @@ function AppRoutes() {
         <Route path="/artista/login" element={<ArtistaLogin />} />
         <Route path="/artista/editar" element={
           <PrivateRoute loginPath="/artista/login">
-            <EdicaoIndisponivel />
+            <EditarCadastro />
           </PrivateRoute>
         } />
         <Route path="/admin/login" element={<Login />} />

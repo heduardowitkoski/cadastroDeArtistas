@@ -4,7 +4,7 @@ import { supabase } from "../../lib/supabase";
 import { API_URL } from "../../lib/apiConfig";
 import {
   Check, Loader, User, Save, LogOut, CheckCircle, AlertCircle,
-  Upload, Image, FileText, Video, Headphones
+  Upload, Image, FileText, Video, Trash2, ExternalLink
 } from "lucide-react";
 import "../Cadastro/Cadastro.css";
 import "./Artista.css";
@@ -60,6 +60,32 @@ interface Artista {
   instagram?: string;
   site?: string;
   status: string;
+  media?: ArtistMedia[];
+}
+
+interface ArtistMedia {
+  id: string;
+  kind: "photo" | "gallery" | "portfolio" | "video";
+  name: string;
+  mime: string;
+  url: string;
+  thumbnail_url?: string | null;
+}
+
+type MediaUpload = {
+  photo?: File;
+  gallery: File[];
+  portfolio?: File;
+  video?: File;
+};
+
+async function artistFetch(path: string, init: RequestInit = {}) {
+  const { data, error } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (error || !token) throw new Error("Sua sessão expirou. Entre novamente.");
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+  return fetch(`${API_URL}${path}`, { ...init, headers });
 }
 
 export default function EditarCadastro() {
@@ -74,20 +100,22 @@ export default function EditarCadastro() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [profileMedia, setProfileMedia] = useState<ArtistMedia[]>([]);
+  const [mediaUpload, setMediaUpload] = useState<MediaUpload>({ gallery: [] });
+  const [mediaActionId, setMediaActionId] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getUser().then(async ({ data }) => {
-      const email = data.user?.email || "";
-      if (!email || !active) return;
+    const loadProfile = async () => {
       try {
-        const res = await fetch(`${API_URL}/artistas`);
-        const data2 = await res.json();
-        const me = Array.isArray(data2)
-          ? data2.find((a: Artista) => a.email.toLowerCase() === email.toLowerCase())
-          : null;
-        if (me) {
+        const res = await artistFetch("/artistas/me");
+        if (!res.ok) {
+          const payload = await res.json().catch(() => null);
+          throw new Error(payload?.message || "Não foi possível carregar seu cadastro.");
+        }
+        const me = await res.json() as Artista;
+        if (active) {
           setArtistaId(me.id);
           const initialCats = me.area_atuacao ? me.area_atuacao.split(",").map((c: string) => c.trim()).filter(Boolean) : [];
           
@@ -109,12 +137,15 @@ export default function EditarCadastro() {
             foto_url: me.foto_url || "", foto_nome: "", galeria_nome: "", video_nome: "", audio_nome: "", portfolio_doc_nome: "",
             instagram: me.instagram || "", site: me.site || "",
           });
+          setProfileMedia(me.media || []);
         }
-        setLoading(false);
-      } catch {
-        setLoading(false);
+      } catch (loadError) {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar seu cadastro.");
+      } finally {
+        if (active) setLoading(false);
       }
-    });
+    };
+    void loadProfile();
     return () => { active = false; };
   }, []);
 
@@ -147,67 +178,52 @@ export default function EditarCadastro() {
         : [...prev.disponibilidade, v],
     }));
 
-  const compressImageFile = (file: File, maxWidth = 1000, quality = 0.8): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = new window.Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          let width = img.width;
-          let height = img.height;
-          if (width > maxWidth) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          } else {
-            resolve(event.target?.result as string);
-          }
-        };
-        img.onerror = () => resolve(event.target?.result as string);
-        img.src = event.target?.result as string;
-      };
-      reader.onerror = (err) => reject(err);
-      reader.readAsDataURL(file);
-    });
-  };
-
-  const handleFotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    try {
-      const compressedDataUrl = await compressImageFile(file);
-      setForm((prev) => ({
-        ...prev,
-        foto_url: compressedDataUrl,
-        foto_nome: file.name,
-      }));
-    } catch {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setForm((prev) => ({
-          ...prev,
-          foto_url: event.target?.result as string,
-          foto_nome: file.name,
-        }));
-      };
-      reader.readAsDataURL(file);
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      setError("A foto deve ser JPEG, PNG ou WebP e ter até 10 MB.");
+      e.target.value = "";
+      return;
     }
+    setError("");
+    setMediaUpload((prev) => ({ ...prev, photo: file }));
+    setForm((prev) => ({ ...prev, foto_nome: file.name }));
   };
 
-  const handleGenericFileUpload = (fieldName: string, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleGalleryUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    if (profileMedia.filter((item) => item.kind === "gallery").length + mediaUpload.gallery.length + files.length > 8) {
+      setError("O perfil pode ter até 8 imagens de galeria. Remova uma mídia antes de adicionar outra.");
+      e.target.value = "";
+      return;
+    }
+    if (files.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)) {
+      setError("As imagens devem ser JPEG, PNG ou WebP e ter até 10 MB cada.");
+      e.target.value = "";
+      return;
+    }
+    setError("");
+    setMediaUpload((prev) => ({ ...prev, gallery: [...prev.gallery, ...files] }));
+    setForm((prev) => ({ ...prev, galeria_nome: [...prev.galeria_nome.split(", ").filter(Boolean), ...files.map((file) => file.name)].join(", ") }));
+    e.target.value = "";
+  };
+
+  const handleGenericFileUpload = (kind: "portfolio" | "video", e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setForm((prev) => ({
-      ...prev,
-      [fieldName]: file.name,
-    }));
+    const valid = kind === "portfolio"
+      ? file.type === "application/pdf" && file.size <= 10 * 1024 * 1024
+      : ["video/mp4", "video/webm"].includes(file.type) && file.size <= 10 * 1024 * 1024;
+    if (!valid) {
+      setError(kind === "portfolio" ? "O portfólio deve ser um PDF de até 10 MB." : "O vídeo deve ser MP4 ou WebM e ter até 10 MB.");
+      e.target.value = "";
+      return;
+    }
+    setError("");
+    setMediaUpload((prev) => ({ ...prev, [kind]: file }));
+    setForm((prev) => ({ ...prev, [kind === "portfolio" ? "portfolio_doc_nome" : "video_nome"]: file.name }));
   };
 
   const handleLogout = async () => {
@@ -215,26 +231,19 @@ export default function EditarCadastro() {
     navigate("/artista/login");
   };
 
-  const temCpfOuCnpj = Boolean(form.cpf.trim() || form.cnpj.trim());
-
   const handleSave = async () => {
     if (!artistaId) return;
-    if (!temCpfOuCnpj) {
-      setError("Por favor, preencha ao menos o CPF ou o CNPJ antes de salvar.");
-      return;
-    }
     setSaving(true);
     setError("");
     setSuccess(false);
     try {
-      const res = await fetch(`${API_URL}/artistas/${artistaId}`, {
+      const res = await artistFetch("/artistas/me", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           nome: form.nome,
           nome_artistico: form.nome_artistico || null,
           cpf_cnpj: [form.cpf.trim(), form.cnpj.trim()].filter(Boolean).join(" / ") || null,
-          email: form.email,
           contato: form.contato,
           cidade: form.cidade || "Bagé",
           area_atuacao: form.categorias.join(", "),
@@ -251,6 +260,28 @@ export default function EditarCadastro() {
         const detail = errData?.message ? (Array.isArray(errData.message) ? errData.message.join(", ") : errData.message) : `Erro ${res.status}`;
         throw new Error(detail);
       }
+
+      const hasFiles = Boolean(mediaUpload.photo || mediaUpload.gallery.length || mediaUpload.portfolio || mediaUpload.video);
+      if (hasFiles) {
+        const multipart = new FormData();
+        if (mediaUpload.photo) multipart.append("photo", mediaUpload.photo);
+        mediaUpload.gallery.forEach((file) => multipart.append("gallery", file));
+        if (mediaUpload.portfolio) multipart.append("portfolio", mediaUpload.portfolio);
+        if (mediaUpload.video) multipart.append("video", mediaUpload.video);
+        const uploadResponse = await artistFetch("/artistas/me/midias", { method: "POST", body: multipart });
+        if (!uploadResponse.ok) {
+          const uploadError = await uploadResponse.json().catch(() => null);
+          throw new Error(uploadError?.message || `Os dados foram salvos, mas não foi possível enviar as mídias (erro ${uploadResponse.status}).`);
+        }
+      }
+
+      const refreshed = await artistFetch("/artistas/me");
+      if (refreshed.ok) {
+        const updated = await refreshed.json() as Artista;
+        setProfileMedia(updated.media || []);
+        setForm((prev) => ({ ...prev, foto_url: updated.foto_url || "", foto_nome: "", galeria_nome: "", video_nome: "", portfolio_doc_nome: "" }));
+      }
+      setMediaUpload({ gallery: [] });
       setSuccess(true);
     } catch (err: unknown) {
       console.error("Erro ao atualizar:", err);
@@ -262,6 +293,26 @@ export default function EditarCadastro() {
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRemoveMedia = async (media: ArtistMedia) => {
+    if (!window.confirm(`Remover “${media.name}” do seu perfil?`)) return;
+    setMediaActionId(media.id);
+    setError("");
+    setSuccess(false);
+    try {
+      const response = await artistFetch(`/artistas/me/midias/${media.id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.message || "Não foi possível remover esta mídia.");
+      }
+      setProfileMedia((current) => current.filter((item) => item.id !== media.id));
+      setSuccess(true);
+    } catch (removeError) {
+      setError(removeError instanceof Error ? removeError.message : "Não foi possível remover esta mídia.");
+    } finally {
+      setMediaActionId("");
     }
   };
 
@@ -285,11 +336,11 @@ export default function EditarCadastro() {
         ) : !artistaId ? (
           <div className="artista-card" style={{ textAlign: "center", padding: 48 }}>
             <AlertCircle size={40} color="var(--amber)" style={{ margin: "0 auto 12px", display: "block" }} aria-hidden="true" />
-            <h2>Nenhum cadastro encontrado</h2>
+            <h2>{error ? "Não foi possível carregar seu perfil" : "Nenhum cadastro encontrado"}</h2>
             <p style={{ color: "var(--text-secondary)", margin: "12px 0 20px", fontSize: 14 }}>
-              Não há nenhum perfil de artista vinculado a este e-mail. Faça um novo cadastro para entrar no catálogo.
+              {error || "Não há perfil de artista vinculado à sua conta. Faça um novo cadastro para acessar a Área do Artista."}
             </p>
-            <Link to="/cadastrar" className="btn btn-primary">Fazer cadastro</Link>
+            {error ? <Link to="/artista/login" className="btn btn-primary">Voltar ao login</Link> : <Link to="/cadastrar" className="btn btn-primary">Fazer cadastro</Link>}
           </div>
         ) : (
           <>
@@ -426,6 +477,35 @@ export default function EditarCadastro() {
               </div>
 
               <h2 className="artista-card-title" style={{ marginTop: 32 }}>Materiais e Mídias</h2>
+              {profileMedia.length > 0 && (
+                <section className="artist-current-media" aria-labelledby="artist-current-media-title">
+                  <h3 id="artist-current-media-title">Mídias atuais do perfil</h3>
+                  <div className="artist-current-media-grid">
+                    {profileMedia.map((media) => (
+                      <article className="artist-current-media-item" key={media.id}>
+                        {media.kind === "photo" || media.kind === "gallery" ? (
+                          <a href={media.url} target="_blank" rel="noreferrer" aria-label={`Abrir imagem ${media.name}`}>
+                            <img src={media.thumbnail_url || media.url} alt={media.name} />
+                          </a>
+                        ) : (
+                          <a className="artist-current-media-file" href={media.url} target="_blank" rel="noreferrer">
+                            {media.kind === "video" ? <Video size={24} aria-hidden="true" /> : <FileText size={24} aria-hidden="true" />}
+                            <span>{media.name}</span><ExternalLink size={14} aria-hidden="true" />
+                          </a>
+                        )}
+                        <div className="artist-current-media-footer">
+                          <span>{media.kind === "photo" ? "Foto de perfil" : media.kind === "gallery" ? "Galeria" : media.kind === "video" ? "Vídeo" : "Portfólio PDF"}</span>
+                          <button type="button" onClick={() => void handleRemoveMedia(media)} disabled={mediaActionId === media.id} aria-label={`Remover ${media.name}`}>
+                            {mediaActionId === media.id ? <Loader size={15} className="spin" aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
+                            Remover
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                  <p>Os links temporários de visualização expiram; reabra esta tela para carregar as mídias novamente.</p>
+                </section>
+              )}
               <div className="upload-grid" style={{ marginTop: 16 }}>
                 <div className="upload-card">
                   <div className="upload-card-head">
@@ -435,10 +515,11 @@ export default function EditarCadastro() {
                       <p className="upload-subtitle">Atualizar imagem do perfil</p>
                     </div>
                   </div>
-                  <button type="button" className="upload-btn" onClick={() => document.getElementById("edit-upload-foto")?.click()}>
+                  <button type="button" className="upload-btn" disabled={profileMedia.some((media) => media.kind === "photo")} onClick={() => document.getElementById("edit-upload-foto")?.click()}>
 <Upload size={14} aria-hidden="true" /> Selecionar imagem
                       </button>
-                      <input id="edit-upload-foto" type="file" accept="image/*" onChange={handleFotoUpload} style={{ display: "none" }} aria-label="Selecionar nova foto de perfil" />
+                      <input id="edit-upload-foto" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFotoUpload} style={{ display: "none" }} aria-label="Selecionar nova foto de perfil" />
+                  {profileMedia.some((media) => media.kind === "photo") && <span className="upload-subtitle">Remova a foto atual antes de enviar outra.</span>}
                   {form.foto_nome && (
                     <span className="upload-file-name" aria-live="polite">
                       <Check size={12} aria-hidden="true" /> {form.foto_nome}
@@ -457,7 +538,7 @@ export default function EditarCadastro() {
                   <button type="button" className="upload-btn" onClick={() => document.getElementById("edit-upload-galeria")?.click()}>
 <Upload size={14} aria-hidden="true" /> Carregar fotos
                       </button>
-                      <input id="edit-upload-galeria" type="file" accept="image/*" multiple onChange={(e) => handleGenericFileUpload("galeria_nome", e)} style={{ display: "none" }} aria-label="Selecionar fotos da galeria" />
+                      <input id="edit-upload-galeria" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleGalleryUpload} style={{ display: "none" }} aria-label="Selecionar fotos da galeria" />
                   {form.galeria_nome && (
                     <span className="upload-file-name" aria-live="polite">
                       <Check size={12} aria-hidden="true" /> {form.galeria_nome}
@@ -473,10 +554,11 @@ export default function EditarCadastro() {
                       <p className="upload-subtitle">PDF ou DOC</p>
                     </div>
                   </div>
-                  <button type="button" className="upload-btn" onClick={() => document.getElementById("edit-upload-portfolio")?.click()}>
+                  <button type="button" className="upload-btn" disabled={profileMedia.some((media) => media.kind === "portfolio")} onClick={() => document.getElementById("edit-upload-portfolio")?.click()}>
 <Upload size={14} aria-hidden="true" /> Enviar PDF
                       </button>
-                      <input id="edit-upload-portfolio" type="file" accept=".pdf,.doc,.docx" onChange={(e) => handleGenericFileUpload("portfolio_doc_nome", e)} style={{ display: "none" }} aria-label="Selecionar documento de portfólio" />
+                      <input id="edit-upload-portfolio" type="file" accept="application/pdf,.pdf" onChange={(e) => handleGenericFileUpload("portfolio", e)} style={{ display: "none" }} aria-label="Selecionar documento de portfólio" />
+                  {profileMedia.some((media) => media.kind === "portfolio") && <span className="upload-subtitle">Remova o PDF atual antes de enviar outro.</span>}
                   {form.portfolio_doc_nome && (
                     <span className="upload-file-name" aria-live="polite">
                       <Check size={12} aria-hidden="true" /> {form.portfolio_doc_nome}
@@ -492,10 +574,11 @@ export default function EditarCadastro() {
                       <p className="upload-subtitle">Vídeo MP4</p>
                     </div>
                   </div>
-                  <button type="button" className="upload-btn" onClick={() => document.getElementById("edit-upload-video")?.click()}>
+                  <button type="button" className="upload-btn" disabled={profileMedia.some((media) => media.kind === "video")} onClick={() => document.getElementById("edit-upload-video")?.click()}>
 <Upload size={14} aria-hidden="true" /> Selecionar vídeo
                       </button>
-                      <input id="edit-upload-video" type="file" accept="video/*" onChange={(e) => handleGenericFileUpload("video_nome", e)} style={{ display: "none" }} aria-label="Selecionar vídeo de apresentação" />
+                      <input id="edit-upload-video" type="file" accept="video/mp4,video/webm,.mp4,.webm" onChange={(e) => handleGenericFileUpload("video", e)} style={{ display: "none" }} aria-label="Selecionar vídeo de apresentação" />
+                  {profileMedia.some((media) => media.kind === "video") && <span className="upload-subtitle">Remova o vídeo atual antes de enviar outro.</span>}
                   {form.video_nome && (
                     <span className="upload-file-name" aria-live="polite">
                       <Check size={12} aria-hidden="true" /> {form.video_nome}
@@ -503,24 +586,6 @@ export default function EditarCadastro() {
                   )}
                 </div>
 
-                <div className="upload-card">
-                  <div className="upload-card-head">
-                    <div className="upload-icon" aria-hidden="true"><Headphones size={22} aria-hidden="true" /></div>
-                    <div>
-                      <p className="upload-title">Áudios</p>
-                      <p className="upload-subtitle">Faixa de áudio MP3</p>
-                    </div>
-                  </div>
-                  <button type="button" className="upload-btn" onClick={() => document.getElementById("edit-upload-audio")?.click()}>
-<Upload size={14} aria-hidden="true" /> Selecionar áudio
-                      </button>
-                      <input id="edit-upload-audio" type="file" accept="audio/*" onChange={(e) => handleGenericFileUpload("audio_nome", e)} style={{ display: "none" }} aria-label="Selecionar faixa de áudio" />
-                  {form.audio_nome && (
-                    <span className="upload-file-name" aria-live="polite">
-                      <Check size={12} aria-hidden="true" /> {form.audio_nome}
-                    </span>
-                  )}
-                </div>
               </div>
 
               <div className="form-grid-2" style={{ marginTop: 24 }}>

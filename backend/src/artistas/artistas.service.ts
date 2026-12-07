@@ -4,6 +4,7 @@ import {
   HttpException,
   Injectable,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -20,6 +21,7 @@ import {
 import { CreateArtistaDto } from './dto/create-artista.dto';
 import { UpdateArtistaDto } from './dto/update-artista.dto';
 import { UpdateStatusDto } from './dto/update-status.dto';
+import { SelfUpdateArtistaDto } from './dto/self-update-artista.dto';
 import { ArtistProfileService } from './profile/artist-profile.service';
 import type { PreparedMedia } from './profile/media-validation';
 
@@ -64,6 +66,54 @@ export class ArtistasService {
     if (error)
       throwDatabaseError(this.logger, 'artistas', 'select', error, status);
     return (data ?? []).map(toPublicArtista);
+  }
+
+  async findByOwnerEmail(email: string) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) throw new BadRequestException('Conta de artista inválida.');
+    const { data, error } = (await this.supabaseService
+      .getDatabaseClient()
+      .from('artistas')
+      .select('id,nome,nome_artistico,cpf_cnpj,email,contato,cidade,area_atuacao,bio,tags,disponibilidade,foto_url,instagram,site,status')
+      .eq('email', normalizedEmail)
+      .limit(2)) as DbResult<Record<string, unknown>[] | null>;
+
+    if (error) throwDatabaseError(this.logger, 'artistas', 'select', error);
+    if (!data?.length) throw new NotFoundException('Nenhum cadastro está vinculado a esta conta.');
+    if (data.length > 1) throw new ConflictException('Há mais de um cadastro vinculado a esta conta. Contate o suporte.');
+    return data[0];
+  }
+
+  async updateByOwnerEmail(email: string, updateDto: SelfUpdateArtistaDto) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) throw new BadRequestException('Conta de artista inválida.');
+    const owner = await this.findByOwnerEmail(normalizedEmail);
+    const { data, error } = (await this.supabaseService
+      .getDatabaseClient()
+      .from('artistas')
+      .update({ ...updateDto, status: 'Pendente' })
+      .eq('id', Number(owner.id))
+      .select('id,nome,nome_artistico,email,contato,cidade,area_atuacao,bio,tags,disponibilidade,foto_url,instagram,site,status')
+      .single()) as DbResult<Record<string, unknown> | null>;
+
+    if (error) throwDatabaseError(this.logger, 'artistas', 'update', error);
+    if (!data) throw new NotFoundException('Cadastro não encontrado.');
+    return data;
+  }
+
+  async markOwnerProfilePending(email: string) {
+    const normalizedEmail = email.trim().toLowerCase();
+    const owner = await this.findByOwnerEmail(normalizedEmail);
+    const { data, error } = (await this.supabaseService
+      .getDatabaseClient()
+      .from('artistas')
+      .update({ status: 'Pendente' })
+      .eq('id', Number(owner.id))
+      .select('id')
+      .single()) as DbResult<{ id: number } | null>;
+    if (error) throwDatabaseError(this.logger, 'artistas', 'update', error);
+    if (!data) throw new NotFoundException('Cadastro não encontrado.');
+    return { status: 'Pendente' as const };
   }
 
   async create(createDto: CreateArtistaDto, media: PreparedMedia[] = []) {

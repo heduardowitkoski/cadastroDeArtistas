@@ -462,7 +462,6 @@ export default function AdminDashboard() {
     { key: "Aprovado", icon: <CheckCircle size={18} />, label: "Aprovados" },
     { key: "Rejeitado", icon: <XCircle size={18} />, label: "Rejeitados" },
     { key: "Feedbacks", icon: <MessageSquareHeart size={18} />, label: "Feedbacks" },
-    { key: "Comunicação em Massa", icon: <Mail size={18} />, label: "Comunicação em Massa" },
   ];
   const runGlobalSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
