@@ -1,4 +1,5 @@
 import ArtistTools from './ArtistTools';
+import MassCommunication from './MassCommunication';
 import { assetUrl } from '../../lib/mediaUrl';
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -85,7 +86,7 @@ function formatNotificationAge(createdAt: string) {
   return `há ${days} ${days === 1 ? "dia" : "dias"}`;
 }
 
-type Tab = "Visão geral" | "Pendente" | "Aprovado" | "Rejeitado" | "Feedbacks";
+type Tab = "Visão geral" | "Pendente" | "Aprovado" | "Rejeitado" | "Feedbacks" | "Comunicação em Massa";
 
 export default function AdminDashboard() {
   const [artistas, setArtistas] = useState<Artista[]>([]);
@@ -461,6 +462,7 @@ export default function AdminDashboard() {
     { key: "Aprovado", icon: <CheckCircle size={18} />, label: "Aprovados" },
     { key: "Rejeitado", icon: <XCircle size={18} />, label: "Rejeitados" },
     { key: "Feedbacks", icon: <MessageSquareHeart size={18} />, label: "Feedbacks" },
+    { key: "Comunicação em Massa", icon: <Mail size={18} />, label: "Comunicação em Massa" },
   ];
   const runGlobalSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -781,6 +783,8 @@ export default function AdminDashboard() {
               )}
             </section>
           </>
+        ) : tab === "Comunicação em Massa" ? (
+          <MassCommunication artistas={artistas} />
         ) : tab === "Feedbacks" ? (
           <>
             <div className="admin-header">

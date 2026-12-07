@@ -369,6 +369,10 @@
   align-items: center;
   gap: 4px;
 }
+.video-upload-card { border-color: #9dbdf3; background: linear-gradient(145deg, #f7faff, #fff); }
+.video-upload-card:focus-within { outline: 3px solid rgba(7,87,223,.18); outline-offset: 2px; }
+.video-upload-drop-hint, .video-upload-format { color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+.video-upload-drop-hint { padding: 12px; border: 1px dashed #b7cbed; border-radius: 10px; text-align: center; }
 
 /* Revisão */
 .review-sections { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
@@ -595,3 +599,7 @@
 
 @media (max-width: 768px) { .artista-header .header-content { height: auto; min-height: 76px; } .artista-header .brand-title { font-size: 14px; line-height: 1.4; } }
 @media (max-width: 640px) { .artista-header .artista-avatar { display: none; } }
+.communication-consent { display: grid; gap: 10px; margin: 14px 0 0; padding: 14px 16px; border: 1px solid #d8e5f6; border-radius: 12px; background: #f8fbff; }
+.communication-consent legend { padding: 0 5px; color: #16335f; font-size: 14px; font-weight: 700; }
+.communication-consent label { display: flex; align-items: flex-start; gap: 9px; color: #3c526e; font-size: 13px; line-height: 1.5; cursor: pointer; }
+.communication-consent input { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; accent-color: #1260df; }

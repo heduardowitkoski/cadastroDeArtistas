@@ -1,0 +1,10 @@
+.communication-unsubscribe-page { min-height: calc(100vh - 70px); display: grid; place-items: center; padding: 28px 16px; background: #f4f8fd; color: #16335f; }
+.communication-unsubscribe-card { width: min(100%, 520px); padding: 36px; border: 1px solid #dce7f5; border-radius: 20px; background: #fff; box-shadow: 0 12px 36px rgba(31,65,112,.1); text-align: center; }
+.communication-unsubscribe-card img { width: 64px; height: 64px; object-fit: contain; margin: 0 auto 18px; }
+.communication-unsubscribe-card h1 { margin: 0 0 12px; font-size: clamp(22px,4vw,30px); }
+.communication-unsubscribe-card p { color: #607797; line-height: 1.6; }
+.communication-unsubscribe-card button { min-height: 46px; margin: 12px 0; padding: 0 20px; border: 0; border-radius: 10px; background: #0757df; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.communication-unsubscribe-card button:disabled { opacity: .7; cursor: wait; }
+.communication-unsubscribe-card a { display: block; margin-top: 12px; color: #0757df; }
+.communication-unsubscribe-error { color: #b42318 !important; }
+@media (max-width: 500px) { .communication-unsubscribe-card { padding: 28px 20px; } }

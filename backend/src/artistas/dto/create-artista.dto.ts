@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsNotEmpty,
   IsOptional,
@@ -113,4 +114,8 @@ export class CreateArtistaDto {
   @MinLength(6)
   @MaxLength(128)
   senha: string;
+
+  @IsOptional()
+  @IsBoolean()
+  receber_comunicados_email?: boolean;
 }

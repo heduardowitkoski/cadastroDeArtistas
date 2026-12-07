@@ -89,7 +89,12 @@ export class ArtistasService {
     try {
       result = await databaseClient
         .from('artistas')
-        .insert([{ ...payload, status: 'Pendente' }])
+        .insert([{
+          ...payload,
+          receber_comunicados_email: createDto.receber_comunicados_email === true,
+          comunicados_email_consent_at: createDto.receber_comunicados_email === true ? new Date().toISOString() : null,
+          status: 'Pendente',
+        }])
         .select('id')
         .single();
     } catch {

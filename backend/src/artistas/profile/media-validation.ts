@@ -5,11 +5,12 @@ import { randomUUID } from 'crypto';
 
 export const MEDIA_BUCKET = 'artist-media';
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
-export type MediaKind = 'photo' | 'gallery' | 'portfolio';
+export type MediaKind = 'photo' | 'gallery' | 'portfolio' | 'video';
 export type MediaFiles = {
   photo?: Express.Multer.File[];
   gallery?: Express.Multer.File[];
   portfolio?: Express.Multer.File[];
+  video?: Express.Multer.File[];
 };
 export type PreparedMedia = {
   id: string;
@@ -68,12 +69,12 @@ export async function prepareMedia(
   const result: PreparedMedia[] = [];
   for (const [field, items] of Object.entries(files)) {
     if (
-      !['photo', 'gallery', 'portfolio'].includes(field) ||
+      !['photo', 'gallery', 'portfolio', 'video'].includes(field) ||
       !Array.isArray(items) ||
       items.length > (field === 'gallery' ? 8 : 1)
     )
       throw new BadRequestException(
-        'Envie uma foto, até 8 imagens de galeria e um PDF.',
+        'Envie uma foto, até 8 imagens de galeria, um PDF e um vídeo.',
       );
     for (const file of items) {
       if (
@@ -100,7 +101,20 @@ export async function prepareMedia(
       // Paths nunca incorporam esse nome; somente UUID gerado no servidor.
       const extension = name.split('.').pop()?.toLowerCase();
       try {
-        if (field === 'portfolio') {
+        if (field === 'video') {
+          const isMp4 = extension === 'mp4' && file.mimetype === 'video/mp4' &&
+            file.buffer.length >= 12 && file.buffer.subarray(4, 8).equals(Buffer.from('ftyp'));
+          const isWebm = extension === 'webm' && file.mimetype === 'video/webm' &&
+            file.buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+          if (!isMp4 && !isWebm) throw new Error('invalid_video');
+          result.push({
+            id: randomUUID(),
+            kind: 'video',
+            name,
+            mime: file.mimetype,
+            buffer: file.buffer,
+          });
+        } else if (field === 'portfolio') {
           if (
             extension !== 'pdf' ||
             file.mimetype !== 'application/pdf' ||
@@ -183,7 +197,9 @@ export async function prepareMedia(
         }
       } catch {
         throw new BadRequestException(
-          field === 'portfolio'
+          field === 'video'
+            ? 'Envie um vídeo MP4 ou WebM válido, de até 10 MB.'
+            : field === 'portfolio'
             ? 'Envie um PDF válido, sem senha, anexos ou ações ativas, de até 10 MB.'
             : 'Envie JPEG, PNG ou WebP válido, estático, até 10 MB, 8000px por lado e 40 megapixels.',
         );

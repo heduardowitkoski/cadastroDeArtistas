@@ -37,11 +37,12 @@ const uploads = FileFieldsInterceptor(
     { name: 'photo', maxCount: 1 },
     { name: 'gallery', maxCount: 8 },
     { name: 'portfolio', maxCount: 1 },
+    { name: 'video', maxCount: 1 },
   ],
   {
     limits: {
       fileSize: MAX_FILE_BYTES,
-      files: 10,
+      files: 11,
       fields: 1,
       fieldSize: 6_000_000,
     },

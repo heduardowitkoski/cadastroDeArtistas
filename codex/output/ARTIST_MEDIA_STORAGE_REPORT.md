@@ -49,6 +49,14 @@ Novos uploads de foto são Storage; `foto_url` guarda endpoint relativo, não Ba
 
 A fila e o painel de detalhes do Admin carregam a mídia `photo` pelas rotas administrativas autenticadas (`GET /artistas/:id/midias` e `GET /artistas/:id/midias/:mediaId/conteudo?thumbnail=1`). Os bytes continuam privados e são convertidos em URL temporária no navegador, revogada quando a lista muda ou o componente é desmontado. A foto principal enviada pelo artista é usada no avatar do card e no banner do drawer. O contrato atual não possui um tipo separado de mídia `cover`; galeria e portfólio continuam acessíveis na área de mídias.
 
+### Vídeo de portfólio — 10/11/2026
+
+Novo pedido explícito autorizou vídeo MP4/WebM, até 10 MB, apesar do adiamento histórico. O cadastro envia o arquivo pelo endpoint multipart existente; o backend valida tamanho, MIME, extensão e assinatura básica do contêiner, grava no bucket privado e limita a um vídeo por artista. A ferramenta administrativa pode conferir, baixar ou remover o vídeo; o perfil público aprovado mostra player nativo. Foi adicionada a migration `backend/migrations/20261110_artist_video.sql` para constraints, limite de mídia e MIME do bucket. A migration depende da revisão/aplicação manual antes do deploy; não foi aplicada remotamente nem homologada contra Supabase nesta tarefa. A tela de autoedição do artista continua sem upload por ausência de verificação server-side de ownership.
+
+### Comunicação em massa — 10/11/2026
+
+A nova aba administrativa fornece editor, seleção de canais e prévia institucional em tempo real. Não existe provedor de disparo de e-mail/WhatsApp configurado no projeto; por isso a ação de envio permanece desabilitada e nenhuma lista de contatos é exposta ao browser além dos dados administrativos já carregados. A implementação de envio depende da escolha/configuração de provedores, credenciais no servidor, política de destinatários e homologação de envio. Nenhum CT oficial foi identificado para este pedido.
+
 ## Evidência
 
 39 novos cenários E2E no arquivo de perfil, integrados aos 115 E2E totais: bytes válidos, MIME falso, extensão inválida, vazio, PDF exatamente 10 MB e acima, PDF ativo, dimensões/formato, quantidade, UUID/path traversal, acesso de artista errado/privado, falha de upload, falha/retry de cleanup, cascata, preservação de outros artistas e guards. Store é fake em memória; asserções não executam SQL/Storage remoto.

@@ -40,7 +40,7 @@ function data<T>(value: unknown): T {
   return r.data;
 }
 const safePath = (path: string) =>
-  /^artistas\/[1-9]\d*\/[a-f0-9-]{36}(?:-thumb)?\.(?:webp|pdf)$/.test(path);
+  /^artistas\/[1-9]\d*\/[a-f0-9-]{36}(?:-thumb)?\.(?:webp|pdf|mp4|webm)$/.test(path);
 
 @Injectable()
 export class ArtistProfileService {
@@ -209,13 +209,13 @@ export class ArtistProfileService {
     await this.artist(id);
     if (!prepared.length) return [];
     const existing = await this.media(id);
-    for (const kind of ['photo', 'gallery', 'portfolio']) {
+    for (const kind of ['photo', 'gallery', 'portfolio', 'video']) {
       if (
         [...existing, ...prepared].filter((row) => row.kind === kind).length >
         (kind === 'gallery' ? 8 : 1)
       ) {
         throw new BadRequestException(
-          'O artista pode ter uma foto, até 8 imagens de galeria e um PDF. Remova o material anterior antes de substituir.',
+          'O artista pode ter uma foto, até 8 imagens de galeria, um PDF e um vídeo. Remova o material anterior antes de substituir.',
         );
       }
     }
@@ -223,7 +223,7 @@ export class ArtistProfileService {
       id: p.id,
       artist_id: id,
       kind: p.kind,
-      object_path: `artistas/${id}/${p.id}.${p.kind === 'portfolio' ? 'pdf' : 'webp'}`,
+      object_path: `artistas/${id}/${p.id}.${p.kind === 'portfolio' ? 'pdf' : p.kind === 'video' ? (p.mime === 'video/webm' ? 'webm' : 'mp4') : 'webp'}`,
       thumbnail_path: p.thumbnail ? `artistas/${id}/${p.id}-thumb.webp` : null,
       name: p.name,
       mime: p.mime,

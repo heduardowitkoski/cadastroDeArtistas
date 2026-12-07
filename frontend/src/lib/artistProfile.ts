@@ -1,5 +1,5 @@
 
-export interface ArtistMedia { id:string;kind:'photo'|'gallery'|'portfolio';name:string;mime:string;size:number;url:string;thumbnail_url:string|null;width?:number;height?:number }
+export interface ArtistMedia { id:string;kind:'photo'|'gallery'|'portfolio'|'video';name:string;mime:string;size:number;url:string;thumbnail_url:string|null;width?:number;height?:number }
 export interface ArtistEvent { id:string;titulo:string;descricao?:string|null;starts_at:string;local:string;cidade:string;link?:string|null;is_public?:boolean }
 export interface ArtistProfile { id:number;nome:string;nome_artistico?:string|null;area_atuacao:string;cidade?:string|null;bio?:string|null;foto_url?:string|null;instagram?:string|null;site?:string|null;contato?:string|null;tags?:string[]|null;disponibilidade?:string[]|null;member_since:string|null;views:number;media:ArtistMedia[];events:ArtistEvent[] }
 export function httpUrl(value?:string|null):string|null { if(!value)return null;try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:null}catch{return null} }

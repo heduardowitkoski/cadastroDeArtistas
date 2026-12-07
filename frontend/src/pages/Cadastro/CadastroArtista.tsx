@@ -12,7 +12,7 @@ import {
 import {
   ChevronRight, Clock, CheckCircle, AlertCircle,
   Image, Upload, MapPin, Check, ShieldCheck,
-  Loader, ArrowLeft, User, Sparkles, FileText
+  Loader, ArrowLeft, User, Sparkles, FileText, Video
 } from "lucide-react";
 import "./Cadastro.css";
 
@@ -72,6 +72,7 @@ interface FormData {
   portfolio_doc_nome?: string;
   instagram: string;
   site: string;
+  receber_comunicados_email: boolean;
 }
 
 export default function CadastroArtista() {
@@ -80,7 +81,7 @@ export default function CadastroArtista() {
     nome: "", nome_artistico: "", cpf: "", cnpj: "", email: "", contato: "",
     cidade: "Bagé", categorias: [], bio: "", tags: [], disponibilidade: [],
     foto_url: "", foto_nome: "", galeria_nome: "", video_nome: "", audio_nome: "", portfolio_doc_nome: "",
-    instagram: "", site: "",
+    instagram: "", site: "", receber_comunicados_email: false,
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -129,7 +130,7 @@ export default function CadastroArtista() {
         : [...prev.disponibilidade, v],
     }));
 
-  const [mediaFiles, setMediaFiles] = useState<{photo?: File;gallery: File[];portfolio?: File}>({gallery:[]});
+  const [mediaFiles, setMediaFiles] = useState<{photo?: File;gallery: File[];portfolio?: File;video?: File}>({gallery:[]});
   const [uploadError, setUploadError] = useState("");
   const [mediaPending, setMediaPending] = useState(false);
   const [photoPreview, setPhotoPreview] = useState("");
@@ -145,6 +146,23 @@ export default function CadastroArtista() {
     if(items.some(f=>field==="portfolio"?f.type!=="application/pdf":!['image/jpeg','image/png','image/webp'].includes(f.type))){setUploadError("Use PDF para o portfólio e JPEG, PNG ou WebP para imagens.");return;}
     setMediaFiles(prev=>({...prev,[field]:field==="gallery"?items:items[0]}));
     update(field==="photo"?"foto_nome":field==="gallery"?"galeria_nome":"portfolio_doc_nome",items.map(f=>f.name).join(", "));
+  };
+  const selectVideo = (file?: File) => {
+    setUploadError("");
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError("Erro: O vídeo excede o limite máximo permitido de 10MB.");
+      return;
+    }
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    const validType = (file.type === "video/mp4" && extension === "mp4") ||
+      (file.type === "video/webm" && extension === "webm");
+    if (!file.size || !validType) {
+      setUploadError("Selecione um vídeo MP4 ou WebM válido.");
+      return;
+    }
+    setMediaFiles((prev) => ({ ...prev, video: file }));
+    update("video_nome", file.name);
   };
 
   const temCpfOuCnpj = Boolean(form.cpf.trim() || form.cnpj.trim());
@@ -185,6 +203,7 @@ export default function CadastroArtista() {
     foto_url: form.foto_url || null,
     instagram: form.instagram || null,
     site: form.site || null,
+    receber_comunicados_email: form.receber_comunicados_email,
     senha: senha,
   });
 
@@ -205,10 +224,10 @@ export default function CadastroArtista() {
     setLoading(true);
     setError("");
     try {
-      const hasFiles=Boolean(mediaFiles.photo||mediaFiles.portfolio||mediaFiles.gallery.length);
+      const hasFiles=Boolean(mediaFiles.photo||mediaFiles.portfolio||mediaFiles.video||mediaFiles.gallery.length);
       const payload=buildPayload();
       const multipart=new window.FormData();
-      if(hasFiles){multipart.append("dados",JSON.stringify({...payload,foto_url:mediaFiles.photo?null:payload.foto_url}));if(mediaFiles.photo)multipart.append("photo",mediaFiles.photo);for(const file of mediaFiles.gallery)multipart.append("gallery",file);if(mediaFiles.portfolio)multipart.append("portfolio",mediaFiles.portfolio);}
+      if(hasFiles){multipart.append("dados",JSON.stringify({...payload,foto_url:mediaFiles.photo?null:payload.foto_url}));if(mediaFiles.photo)multipart.append("photo",mediaFiles.photo);for(const file of mediaFiles.gallery)multipart.append("gallery",file);if(mediaFiles.portfolio)multipart.append("portfolio",mediaFiles.portfolio);if(mediaFiles.video)multipart.append("video",mediaFiles.video);}
       const res = await fetch(`${API_URL}/artistas${hasFiles?"/com-midias":""}`, {
         method: "POST",
         ...(hasFiles?{}:{headers:{"Content-Type":"application/json"}}),
@@ -624,7 +643,7 @@ export default function CadastroArtista() {
                 <div>
                   <h2 className="artista-card-title" tabIndex={-1}>Materiais e Mídias</h2>
                   <p className="artista-card-subtitle">
-                    Envie uma foto, até 8 imagens de galeria e um portfólio PDF. Máximo de 10 MB por arquivo. Os materiais ficam privados até a aprovação. Vídeo e áudio ainda não estão disponíveis.
+                    Envie uma foto, até 8 imagens de galeria, um portfólio PDF e um vídeo. O vídeo deve ser MP4 ou WebM e ter até 10 MB. Os materiais ficam privados até a aprovação.
                   </p>
 
                   {uploadError&&<p role="alert" className="field-error">{uploadError}</p>}
@@ -709,6 +728,23 @@ export default function CadastroArtista() {
                           <Check size={12} aria-hidden="true" /> {form.portfolio_doc_nome}
                         </span>
                       )}
+                    </div>
+
+                    <div className="upload-card video-upload-card" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); selectVideo(event.dataTransfer.files[0]); }}>
+                      <div className="upload-card-head">
+                        <div className="upload-icon" aria-hidden="true"><Video size={22} aria-hidden="true" /></div>
+                        <div>
+                          <p className="upload-title">Vídeo de portfólio</p>
+                          <p className="upload-subtitle">Faça upload do seu vídeo de portfólio</p>
+                        </div>
+                      </div>
+                      <p className="video-upload-drop-hint">Arraste o vídeo até aqui ou escolha um arquivo</p>
+                      <button type="button" className="upload-btn" onClick={() => document.getElementById("upload-video")?.click()}>
+                        <Upload size={14} aria-hidden="true" /> Selecionar vídeo
+                      </button>
+                      <input id="upload-video" type="file" accept="video/mp4,video/webm,.mp4,.webm" onChange={(event) => { selectVideo(event.target.files?.[0]); event.target.value = ""; }} style={{ display: "none" }} aria-label="Selecionar vídeo de portfólio em MP4 ou WebM" />
+                      <p className="video-upload-format">Formatos aceitos: MP4, WebM. Tamanho máximo: 10MB.</p>
+                      {form.video_nome && <span className="upload-file-name" aria-live="polite"><Check size={12} aria-hidden="true" /> {form.video_nome}</span>}
                     </div>
 
                   </div>
@@ -796,6 +832,13 @@ export default function CadastroArtista() {
                       <span id="artista-lgpd-hint" className="artista-lgpd-hint">Obrigatório para enviar o cadastro para análise.</span>
                     </label>
                   </div>
+                  <fieldset className="communication-consent">
+                    <legend>Comunicados culturais (opcional)</legend>
+                    <label>
+                      <input type="checkbox" checked={form.receber_comunicados_email} onChange={(event) => update("receber_comunicados_email", event.target.checked)} />
+                      Aceito receber por e-mail comunicados sobre atividades, eventos e oportunidades culturais de Bagé. Posso cancelar a inscrição a qualquer momento.
+                    </label>
+                  </fieldset>
                 </div>
               )}
             </div>
