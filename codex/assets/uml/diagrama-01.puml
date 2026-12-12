@@ -1,0 +1,25 @@
+@startuml
+actor Visitante
+
+skinparam defaultFontName Calibri
+actor Artista
+actor Administrador
+rectangle Frontend {
+  usecase "Consultar perfil aprovado por ID" as Perfil
+  usecase "Favoritar no navegador / compartilhar" as Favoritar
+  usecase "Enviar foto, galeria e PDF" as Enviar
+  usecase "Revisar mídias / gerenciar agenda" as Revisar
+}
+Visitante --> Perfil
+Visitante --> Favoritar
+Artista --> Enviar
+Administrador --> Revisar
+component "API NestJS\nprojeção pública + guards admin" as API
+database "Postgres\nRLS + RPCs restritas" as DB
+cloud "Storage privado artist-media" as Storage
+Perfil --> API
+Enviar --> API
+Revisar --> API
+API --> DB
+API --> Storage
+@enduml

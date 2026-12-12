@@ -1,0 +1,36 @@
+@startuml Diagrama_de_Implantacao
+
+skinparam defaultFontName Calibri
+skinparam nodeAttributeIconSize 0
+skinparam shadowing false
+
+node "Computador ou celular do usuário" {
+  artifact "Navegador de internet (Chrome / Firefox / Edge)" {
+    component "Site - parte que todo mundo vê" as SPA
+  }
+}
+
+node "Vitrine na internet (Vercel)" {
+  folder "Páginas do site" {
+    [Mural, Inscrição, Avaliação, Painel da equipe]
+  }
+}
+
+node "Central de atendimento (Render.com)" {
+  node "Servidor do sistema" {
+    component "Parte que processa os pedidos" as API
+  }
+}
+
+node "Almoxarifado + Portaria (Supabase)" {
+  database "Banco de dados" as DB_Postgres {
+    storage "Fichas dos artistas" as TabArtistas
+    storage "Avaliações do público" as TabFeedbacks
+  }
+  component "Portaria de segurança (login da equipe)" as Auth
+}
+
+SPA -- API : "faz pedidos"
+SPA -- Auth : "entrada da equipe"
+API -- DB_Postgres : "guarda e busca dados"
+@enduml

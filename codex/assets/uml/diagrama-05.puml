@@ -1,0 +1,28 @@
+@startuml Diagrama_de_Sequencia_Feedback
+
+skinparam defaultFontName Calibri
+autonumber
+skinparam shadowing false
+
+actor "Cidadão" as Cidadao
+participant "Site" as Front
+participant "Central do sistema" as Back
+database "Almoxarifado (banco de dados)" as DB
+actor "Equipe da Cultura" as Admin
+
+== 1. O cidadão avalia ==
+Cidadao -> Front: Preenche "Deixe seu feedback" (nota e mensagem)
+Front -> Back: Envia a avaliação
+Back -> DB: Guarda a avaliação
+DB --> Back: Confirma
+Back --> Front: Avisa o site
+Front --> Cidadao: Mostra "Obrigado pelo seu feedback!"
+
+== 2. A equipe lê ==
+Admin -> Front: Abre a área de feedbacks no painel
+Front -> Back: Pede as avaliações
+Back -> DB: Busca as avaliações
+DB --> Back: Devolve as avaliações
+Back --> Front: Mostra na tela
+Front --> Admin: Lê as opiniões da população
+@enduml

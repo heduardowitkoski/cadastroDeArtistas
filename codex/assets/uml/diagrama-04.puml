@@ -1,0 +1,44 @@
+@startuml Diagrama_de_Sequencia
+
+skinparam defaultFontName Calibri
+autonumber
+skinparam shadowing false
+
+actor "Artista" as Artista
+participant "Site" as Front
+participant "Central do sistema" as Back
+database "Almoxarifado (banco de dados)" as DB
+actor "Equipe da Cultura" as Admin
+
+== 1. Inscrição do artista ==
+Artista -> Front: Preenche o formulário (nome, contato, área, história)
+Front -> Back: Envia a inscrição
+Back -> DB: Guarda a ficha com a marca "Pendente"
+DB --> Back: Confirma que a ficha foi guardada
+Back --> Front: Avisa o site
+Front --> Artista: Mostra "Cadastro enviado com sucesso!"
+
+== 2. Análise da equipe ==
+Admin -> Front: Entra com usuário e senha
+Admin -> Front: Abre a lista de inscrições
+Front -> Back: Pede a lista de fichas
+Back -> DB: Busca as fichas
+DB --> Back: Devolve as fichas
+Back --> Front: Mostra na tela
+Front --> Admin: Vê os cadastros (Pendentes, Aprovados, Rejeitados)
+
+Admin -> Front: Clica em "Aprovar" na ficha do artista
+Front -> Back: Pede para atualizar a ficha
+Back -> DB: Marca como "Aprovado"
+DB --> Back: Confirma a mudança
+Back --> Front: Atualiza a tela
+Front --> Admin: O artista já aparece no mural público
+
+== 3. Consulta pública ==
+Artista -> Front: Abre o mural público
+Front -> Back: Pede os artistas aprovados
+Back -> DB: Busca somente as fichas "Aprovado"
+DB --> Back: Devolve os artistas aprovados
+Back --> Front: Mostra na tela
+Front --> Artista: Vê o artista no mural
+@enduml

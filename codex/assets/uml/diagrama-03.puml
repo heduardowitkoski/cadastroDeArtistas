@@ -1,0 +1,38 @@
+@startuml Diagrama_de_Entidades
+
+skinparam defaultFontName Calibri
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+class "Ficha do Artista" as Ficha {
+  nome : texto
+  email : texto
+  telefone : texto
+  cidade : texto
+  area_artistica : texto
+  mini_bio : texto
+  foto : imagem
+  instagram : link
+  site : link
+  situacao : texto
+  data_cadastro : data
+}
+
+class "Avaliação (Feedback)" as Feedback {
+  nome_opcional : texto
+  email_opcional : texto
+  tipo : texto
+  nota : inteiro
+  mensagem : texto
+  data : data
+}
+
+class "Artista" as A <<perfil>>
+class "Cidadão / Visitante" as V <<ator>>
+class "Equipe da Cultura" as E <<ator>>
+
+A --> Ficha : preenche
+V --> Feedback : envia
+E --> Ficha : analisa e muda a situação
+E --> Feedback : lê e pode remover
+@enduml

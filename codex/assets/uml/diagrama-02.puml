@@ -1,0 +1,42 @@
+@startuml Diagrama_de_Casos_de_Uso
+
+skinparam defaultFontName Calibri
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Artista" as artista
+actor "Cidadão / Visitante" as visitante
+actor "Equipe da Cultura (Administrador)" as admin
+
+rectangle "Sistema Cadastro de Artistas de Bagé" {
+  usecase "Fazer a inscrição (4 passos)" as UC1
+  usecase "Ver o mural de artistas" as UC2
+  usecase "Buscar e filtrar por categoria" as UC3
+  usecase "Ver o perfil de um artista" as UC4
+  usecase "Avaliar a plataforma (feedback)" as UC10
+  usecase "Entrar com usuário e senha" as UC5
+  usecase "Ver as inscrições recebidas" as UC6
+  usecase "Aprovar inscrição" as UC7
+  usecase "Rejeitar inscrição" as UC8
+  usecase "Retirar um artista do mural" as UC9
+  usecase "Ler as avaliações do público" as UC11
+  usecase "Remover uma avaliação" as UC12
+}
+
+artista --> UC1
+visitante --> UC2
+visitante --> UC3
+visitante --> UC4
+visitante --> UC10
+
+admin --> UC5
+admin --> UC6
+admin --> UC7
+admin --> UC8
+admin --> UC9
+admin --> UC11
+admin --> UC12
+
+UC1 .> UC6 : <<inclui>>
+@enduml

@@ -1,72 +1,71 @@
 # Cadastro Municipal de Artistas de Bagé
 
-Este repositório contém o frontend React/Vite, a API NestJS, o código de referência em `figma/`, a documentação técnica e os registros de auditoria em `codex/`.
+Aplicação web para cadastro e divulgação de artistas de Bagé e gestão administrativa dos cadastros. Este repositório reúne o front-end React/Vite, a API NestJS, integração com Supabase, protótipo visual, migrations, documentação e evidências.
+
+## Documentação de continuidade — PE-II
+
+- **PDF único para entrega acadêmica:** `codex/output/pdf/Documentacao_Completa_PE-II_Cadastro_Municipal_Artistas.pdf`
+- **Fonte editável:** [codex/output/DOCUMENTACAO_COMPLETA_PE-II.md](codex/output/DOCUMENTACAO_COMPLETA_PE-II.md)
+- **Orientação para continuar o desenvolvimento:** leia `AGENTS.md` e os arquivos de `codex/context/` antes de alterar o projeto.
+- **Requisitos e validação de referência:** PDFs `Documento_de_Requisitos_Cadastro_Municipal_de_Artistas.pdf` e `Documento_de_Testes_e_Validacao_Cadastro_Municipal_de_Artistas.pdf` na raiz.
+
+O PDF tem capa acadêmica com identificação da entidade, da equipe discente e da coordenação, tipografia Calibri alinhada ao Documento de Requisitos de Sistema, documentação de continuidade e anexos. As cópias de requisitos e testes dentro do PDF atualizam a identificação da equipe; os arquivos-fonte na raiz do repositório permanecem preservados. Relatórios em `codex/output/` têm datas e limitações próprias; não representam automaticamente o estado atual da produção.
 
 ## Preparar em outro computador
 
+Requer Node.js e npm compatíveis com os manifests/lockfiles. Crie dois terminais a partir da raiz.
+
+Terminal 1:
+
 ```powershell
-git clone https://github.com/heduardowitkoski/cadastroDeArtistas.git
-cd cadastroDeArtistas
 cd backend
 npm ci
 Copy-Item .env.example .env
 ```
 
-Preencha `backend/.env` localmente com `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`. Obtenha os valores pelo canal seguro da equipe. A Secret Key deve ficar somente no backend.
+Preencha `backend/.env` localmente com `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`, usando o canal seguro da equipe. A chave privilegiada só pode ficar no backend.
 
 ```powershell
-cd ../frontend
-npm ci
-Copy-Item .env.example .env
-```
-
-Preencha `frontend/.env` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. Temporariamente, `frontend/src/lib/apiConfig.ts` ignora `VITE_API_URL`: `npm run dev` usa `http://localhost:3001`; builds de produção usam `https://cadastro-artistas-api-matheus.onrender.com`. Isso impede que a variável antiga da Vercel mantenha o frontend no backend anterior. Nunca crie uma variável `VITE_` para a Secret Key.
-
-Abra dois terminais na raiz do repositório:
-
-```powershell
-cd backend
 npm run start:dev
 ```
 
+Terminal 2:
+
 ```powershell
 cd frontend
+npm ci
+Copy-Item .env.example .env
+```
+
+Preencha `frontend/.env` localmente com `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. O arquivo `frontend/src/lib/apiConfig.ts` define atualmente a URL local de desenvolvimento e o destino de produção; confira-o antes de trocar ambientes. Nunca crie variável `VITE_` para uma chave privilegiada.
+
+```powershell
 npm run dev
 ```
 
-`figma/` é o projeto de referência visual. Para executá-lo separadamente, entre nessa pasta e rode `npm install` e `npm run dev` conforme `figma/README.md`.
+`figma/` é um protótipo separado. Consulte `figma/README.md` para executá-lo.
 
-## Verificações locais
+## Scripts de verificação
 
-```powershell
-cd backend
-npm test -- --runInBand
-npm run test:e2e -- --runInBand
-npx tsc --noEmit -p tsconfig.json
-npm run build
-```
+Consulte os scripts reais em `backend/package.json` e `frontend/package.json`. O lint do backend configurado como `npm run lint` usa `--fix` e modifica arquivos; para checagem sem correções, execute ESLint diretamente sem essa opção. Registre os comandos e resultados quando fizer validação.
 
-```powershell
-cd frontend
-npm run lint
-npm test
-npm run build
-```
+## Segurança e operação
 
-O script `npm run lint` do backend inclui `--fix` e modifica arquivos; use `npx eslint` para uma checagem sem alterações.
+- Nunca commite `.env`, tokens, senhas, CPF/CNPJ ou dados pessoais. Mantenha `.env.example` sem valores secretos.
+- O GitHub não transporta as configurações de Supabase, Render ou Vercel; configure-as nos respectivos serviços por canais seguros.
+- Antes de publicar, revise o histórico Git. Remover um arquivo do índice não apaga segredos já gravados em commits; se uma chave foi exposta, rotacione-a.
+- **Não execute `backend/supabase.sql` em um banco existente**: é um bootstrap histórico e pode destruir dados/estrutura.
+- Revise migrations individualmente, confira o ambiente e faça backup conforme o processo institucional.
+- A página de comunicação por e-mail e endpoints associados ainda estão no código, mas o envio não está homologado nem configurado para uso real. WhatsApp não está integrado.
+- A configuração real de produção e as permissões do banco não são declaradas aprovadas apenas por este README; consulte a documentação de continuidade e evidências datadas.
 
-## O que o GitHub não transporta
+## Mapa da documentação
 
-Os arquivos `.env` reais, `node_modules/`, `dist/`, caches, logs e backups locais devem permanecer ignorados. Nesta recuperação, os `.env` foram removidos somente do índice, preservando os arquivos locais. Há um commit local anterior com Secret Key: remover o arquivo do índice não limpa o histórico. A equipe deve rotacionar a chave e preparar um histórico seguro antes de qualquer push, sem contornar o GitHub Push Protection. O Git não transporta a configuração remota do Supabase, Render ou Vercel. Use `.env.example` como modelo; **não execute `backend/supabase.sql` em um banco existente**, pois é um bootstrap destrutivo.
+- [Documentação completa de continuidade PE-II](codex/output/DOCUMENTACAO_COMPLETA_PE-II.md)
+- `DOCUMENTACAO_PROJETO.md` — histórico de implementação e alterações.
+- `ACESSIBILIDADE.md` — implementação e limites conhecidos de acessibilidade.
+- `DIAGRAMAS_UML.md` e `DIAGRAMAS_MERMAID.md` — diagramas; conferir conteúdo datado contra o código.
+- `codex/context/` — precedência, escopo, decisões, testes e critérios de conclusão.
+- `codex/output/` — relatórios, checklists, matriz e evidências por rodada.
 
-Leia `AGENTS.md` e `codex/context/` antes de continuar o desenvolvimento. O estado e os limites das rodadas anteriores estão em `codex/output/`.
-
-## Estado de integração em 23/10/2026
-
-O RLS já foi aplicado manualmente. O novo backend da equipe, `cadastro-artistas-api-matheus`, respondeu 200 em `/artistas/aprovados`; o antigo continua retornando 500. O frontend foi preparado localmente para a nova URL, mas o bundle oficial ainda precisa ser publicado e validado. A-03 permanece parcial até os smoke/security tests finais.
-
-**REMOVER ANTES DO DEPLOY PRD FINAL:** recuperar o acesso à Vercel, configurar externamente `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e remover o hardcode da API e os fallbacks públicos do Supabase. No Render, manter `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` e `FRONTEND_URL` externos ao Git. Os valores não pertencem aos relatórios.
-
-- [Relatório da migração](codex/output/FRONTEND_NEW_RENDER_MIGRATION_REPORT.md)
-- [Reconciliação dos 40 documentos](codex/output/DOCUMENTATION_RECONCILIATION_REPORT.md)
-- [Checklist pós-deploy](codex/output/NEW_RENDER_POST_DEPLOY_CHECKLIST.md)
+O destino remoto atual deve ser conferido antes de enviar. Para a entrega acadêmica, confirmar a URL/organização oficial do GitHub do EPEC e revisar secrets/histórico antes do push.
