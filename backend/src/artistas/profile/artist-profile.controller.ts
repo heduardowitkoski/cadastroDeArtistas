@@ -32,6 +32,7 @@ import type { AuthenticatedRequest } from '../../auth/authenticated-request';
 import { ArtistasService } from '../artistas.service';
 import { CreateArtistaDto } from '../dto/create-artista.dto';
 import { SelfUpdateArtistaDto } from '../dto/self-update-artista.dto';
+import { UpdateArtistaDto } from '../dto/update-artista.dto';
 import { ArtistProfileService } from './artist-profile.service';
 import { ArtistEventDto } from './event.dto';
 import { MAX_FILE_BYTES, prepareMedia } from './media-validation';
@@ -112,7 +113,9 @@ export class ArtistProfileController {
   private ownerEmail(req: AuthenticatedRequest) {
     const user = req.authenticatedUser;
     if (!user?.email || !user.email_confirmed_at)
-      throw new UnauthorizedException('Confirme o e-mail da conta para acessar o perfil.');
+      throw new UnauthorizedException(
+        'Confirme o e-mail da conta para acessar o perfil.',
+      );
     return user.email.trim().toLowerCase();
   }
 
@@ -131,6 +134,16 @@ export class ArtistProfileController {
     @Body() dto: SelfUpdateArtistaDto,
   ) {
     return this.artists.updateByOwnerEmail(this.ownerEmail(req), dto);
+  }
+
+  // A rota literal PUT /me precisa ser registrada antes de PUT /:id.
+  @Put(':id')
+  @AdminOnly()
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: UpdateArtistaDto,
+  ) {
+    return this.artists.update(id, body);
   }
 
   @Post('me/midias')

@@ -102,10 +102,17 @@ export async function prepareMedia(
       const extension = name.split('.').pop()?.toLowerCase();
       try {
         if (field === 'video') {
-          const isMp4 = extension === 'mp4' && file.mimetype === 'video/mp4' &&
-            file.buffer.length >= 12 && file.buffer.subarray(4, 8).equals(Buffer.from('ftyp'));
-          const isWebm = extension === 'webm' && file.mimetype === 'video/webm' &&
-            file.buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+          const isMp4 =
+            extension === 'mp4' &&
+            file.mimetype === 'video/mp4' &&
+            file.buffer.length >= 12 &&
+            file.buffer.subarray(4, 8).equals(Buffer.from('ftyp'));
+          const isWebm =
+            extension === 'webm' &&
+            file.mimetype === 'video/webm' &&
+            file.buffer
+              .subarray(0, 4)
+              .equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
           if (!isMp4 && !isWebm) throw new Error('invalid_video');
           result.push({
             id: randomUUID(),
@@ -200,8 +207,8 @@ export async function prepareMedia(
           field === 'video'
             ? 'Envie um vídeo MP4 ou WebM válido, de até 10 MB.'
             : field === 'portfolio'
-            ? 'Envie um PDF válido, sem senha, anexos ou ações ativas, de até 10 MB.'
-            : 'Envie JPEG, PNG ou WebP válido, estático, até 10 MB, 8000px por lado e 40 megapixels.',
+              ? 'Envie um PDF válido, sem senha, anexos ou ações ativas, de até 10 MB.'
+              : 'Envie JPEG, PNG ou WebP válido, estático, até 10 MB, 8000px por lado e 40 megapixels.',
         );
       }
     }

@@ -40,7 +40,9 @@ function data<T>(value: unknown): T {
   return r.data;
 }
 const safePath = (path: string) =>
-  /^artistas\/[1-9]\d*\/[a-f0-9-]{36}(?:-thumb)?\.(?:webp|pdf|mp4|webm)$/.test(path);
+  /^artistas\/[1-9]\d*\/[a-f0-9-]{36}(?:-thumb)?\.(?:webp|pdf|mp4|webm)$/.test(
+    path,
+  );
 
 @Injectable()
 export class ArtistProfileService {
@@ -115,28 +117,30 @@ export class ArtistProfileService {
   async ownerMedia(id: number) {
     await this.artist(id);
     const rows = await this.media(id);
-    return Promise.all(rows.map(async (row) => {
-      const storage = this.db.storage.from(MEDIA_BUCKET);
-      const original = data<{ signedUrl: string }>(
-        await storage.createSignedUrl(row.object_path, 3600),
-      );
-      const thumbnail = row.thumbnail_path
-        ? data<{ signedUrl: string }>(
-            await storage.createSignedUrl(row.thumbnail_path, 3600),
-          )
-        : null;
-      return {
-        id: row.id,
-        kind: row.kind,
-        name: row.name,
-        mime: row.mime,
-        size: row.size,
-        width: row.width,
-        height: row.height,
-        url: original.signedUrl,
-        thumbnail_url: thumbnail?.signedUrl ?? null,
-      };
-    }));
+    return Promise.all(
+      rows.map(async (row) => {
+        const storage = this.db.storage.from(MEDIA_BUCKET);
+        const original = data<{ signedUrl: string }>(
+          await storage.createSignedUrl(row.object_path, 3600),
+        );
+        const thumbnail = row.thumbnail_path
+          ? data<{ signedUrl: string }>(
+              await storage.createSignedUrl(row.thumbnail_path, 3600),
+            )
+          : null;
+        return {
+          id: row.id,
+          kind: row.kind,
+          name: row.name,
+          mime: row.mime,
+          size: row.size,
+          width: row.width,
+          height: row.height,
+          url: original.signedUrl,
+          thumbnail_url: thumbnail?.signedUrl ?? null,
+        };
+      }),
+    );
   }
   async readFile(
     id: number,

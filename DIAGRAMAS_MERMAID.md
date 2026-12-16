@@ -1,6 +1,27 @@
 # Ilustração do Sistema - Cadastro Municipal de Artistas
 
-## Extensão atual — perfil completo, 23/10/2026
+## Edição e nova análise · 16/12/2026
+
+O teste da área do artista confirmou o fluxo local abaixo. Ele atualiza a descrição de outubro sobre a indisponibilidade da edição.
+
+```mermaid
+sequenceDiagram
+    actor A as Artista
+    participant S as Site
+    participant API as API NestJS
+    actor G as Gestão
+    A->>S: Acessa a área do artista
+    S->>API: GET /artistas/me
+    API->>API: Valida sessão e e-mail confirmado
+    API-->>S: Ficha vinculada à conta
+    A->>S: Revisa e salva os dados
+    S->>API: PUT /artistas/me
+    API-->>S: Ficha pendente de análise
+    G->>API: PATCH /artistas/:id/status com aprovação
+    API-->>S: Perfil disponível na próxima consulta pública
+```
+
+## Histórico do perfil completo · 23/10/2026
 
 Fluxo implementado localmente, com testes em memória; bucket/policies/migrations aguardam aplicação humana. A arquitetura histórica abaixo permanece como registro, sem valer como prova de execução remota.
 
@@ -21,9 +42,9 @@ flowchart LR
   Fila --> Cascata[Cascatas no banco e cleanup com retry]
 ```
 
-Sem bucket público, novo Base64 no cadastro, acesso direto anon às tabelas/RPCs, ownership presumido, mapa preciso ou favorito global fictício. Desaprovação conserva mídias/agenda e bloqueia novas leituras públicas. Ver `codex/output/COMPLETE_ARTIST_PROFILE_FEATURES_REPORT.md` e checklist antes de deploy.
+Sem bucket público, novo Base64 no cadastro, acesso direto anon às tabelas/RPCs, ownership presumido, mapa preciso ou favorito global fictício. Desaprovação conserva mídias/agenda e bloqueia novas leituras públicas. Ver `docs/output/COMPLETE_ARTIST_PROFILE_FEATURES_REPORT.md` e checklist antes de deploy.
 
-> **Leitura atual — 23/10/2026:** diagramas conceituais preservados; não representam todo o schema nem comprovam homologação. A API atual aplica guards administrativos, DTOs e projeção pública; `/artista/editar` segue indisponível até C-02. O backend vigente da equipe é `https://cadastro-artistas-api-matheus.onrender.com`; o frontend de produção foi preparado localmente para esse destino e aguarda publicação. RLS foi aplicado manualmente. Campos e categorias ainda exigem as decisões C-03/C-04. Não regenerar PNGs como se houvesse mudança de escopo aprovada.
+> **Registro histórico — 23/10/2026:** diagramas conceituais preservados; não representam todo o schema nem comprovam homologação. A API atual aplica guards administrativos, DTOs e projeção pública; `/artista/editar` segue indisponível até C-02. O backend vigente da equipe é `https://cadastro-artistas-api-matheus.onrender.com`; o frontend de produção foi preparado localmente para esse destino e aguarda publicação. RLS foi aplicado manualmente. Campos e categorias ainda exigem as decisões C-03/C-04. Não regenerar PNGs como se houvesse mudança de escopo aprovada.
 
 
 Este documento explica, de forma simples e visual, o sistema de **Cadastro Municipal de Artistas** de Bagé. Os diagramas usam o formato **Mermaid**, que pode ser visto direto no GitHub (é só trocar a aba para "Preview" ou abrir pelo próprio site do GitHub).
@@ -98,7 +119,7 @@ sequenceDiagram
     S-->>J: Mostra "Cadastro enviado com sucesso!"
 ```
 
-Limpeza: a ficha do João **não aparece no mural público** até ser aprovada pela equipe.
+A ficha do João **não aparece no mural público** até ser aprovada pela equipe.
 
 ---
 

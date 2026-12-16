@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "vite --config test/quality-vite.config.mjs --host 127.0.0.1 --port 5187 --strictPort",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "node --experimental-strip-types --test test/*.test.mjs",

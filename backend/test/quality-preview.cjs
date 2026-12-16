@@ -2,6 +2,7 @@
 // Não importa main.ts nem instancia clientes remotos; não usa credenciais reais.
 require('ts-node/register/transpile-only');
 const { Test } = require('@nestjs/testing');
+const { ConfigService } = require('@nestjs/config');
 const { json } = require('express');
 const { AppModule } = require('../src/app.module');
 const { SupabaseService } = require('../src/supabase/supabase.service');
@@ -17,7 +18,10 @@ async function start() {
   const user = role => ({id: role+'-local-fixture', aud:'authenticated', role:'authenticated', email:role+'@example.test',app_metadata:role==='admin'?{role:'admin'}:{}, user_metadata:{}, created_at:'2026-10-23T00:00:00Z',email_confirmed_at:'2026-10-23T00:00:00Z'});
   const tokens = new Map();
   fixture.service.getAuthClient().auth.getUser = async token => ({data:{user: tokens.get(token)||null},error:tokens.has(token)?null:{message:'Invalid local fixture token'}});
-  const module = await Test.createTestingModule({imports:[AppModule]}).overrideProvider(SupabaseService).useValue(fixture.service).compile();
+  const module = await Test.createTestingModule({imports:[AppModule]})
+    .overrideProvider(SupabaseService).useValue(fixture.service)
+    .overrideProvider(ConfigService).useValue({ get: () => undefined })
+    .compile();
   if(process.env.ARTIST_PROFILE_FIXTURE==='1') {
     const { readFile }=require('node:fs/promises');
     const { resolve }=require('node:path');
@@ -49,7 +53,9 @@ async function start() {
     if(req.path==='/auth/v1/token') {
       if(req.body.email==='invalid@example.test')return res.status(400).json({code:'invalid_credentials',message:'Invalid login credentials'});
       if(loginMode==='unconfirmed')return res.status(400).json({code:'email_not_confirmed',message:'Email not confirmed'});
-      const role=loginMode==='common'?'artist':'admin';const u=user(role);
+      const role=loginMode==='common'||req.body.email==='artist1@example.test'?'artist':'admin';
+      const u=user(role);
+      if (role==='artist') u.email='artist1@example.test';
       const token=encode({alg:'HS256',typ:'JWT'})+'.'+encode({sub:u.id,exp:Math.floor(Date.now()/1000)+3600,aud:'authenticated',app_metadata:u.app_metadata})+'.local-fixture';
       tokens.set(token,u);return res.json({access_token:token,refresh_token:'local-fixture-refresh',token_type:'bearer',expires_in:3600,user:u});
     }

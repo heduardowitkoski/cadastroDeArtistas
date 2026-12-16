@@ -38,6 +38,73 @@ describe('CT oficiais — fluxos NestJS com persistência simulada em memória',
   });
   const auth = { Authorization: 'Bearer admin-token' };
 
+  it.each([
+    ['unconfirmed-token', 401],
+    ['unlinked-token', 404],
+  ] as const)(
+    'RF-07/09 bloqueia a leitura da ficha com %s',
+    async (token, status) => {
+      await request(app.getHttpServer())
+        .get('/artistas/me')
+        .auth(token, { type: 'bearer' })
+        .expect(status);
+    },
+  );
+
+  it('RF-09 vincula a edição à sessão e retira a ficha do catálogo até nova aprovação', async () => {
+    const server = app.getHttpServer();
+    const owner = { Authorization: 'Bearer owner-token' };
+    const edit = {
+      nome: 'Artista do Pampa',
+      contato: payload.contato,
+      area_atuacao: 'Música',
+    };
+    const other = { ...fixture.state.artists[1] };
+    const profile = await request(server)
+      .get('/artistas/me')
+      .set(owner)
+      .expect(200);
+    expect(profile.body).toMatchObject({ id: 1, status: 'Aprovado' });
+    for (const field of [
+      { id: 2 },
+      { email: other.email },
+      { status: 'Aprovado' },
+    ]) {
+      await request(server)
+        .put('/artistas/me')
+        .set(owner)
+        .send({ ...edit, ...field })
+        .expect(400);
+    }
+    await request(server).put('/artistas/me').set(owner).send(edit).expect(200);
+    expect(fixture.state.artists[0]).toMatchObject({
+      ...edit,
+      status: 'Pendente',
+    });
+    expect(fixture.state.artists[1]).toEqual(other);
+    const catalog = await request(server)
+      .get('/artistas/aprovados')
+      .expect(200);
+    expect(rows(catalog).map((a) => a.id)).not.toContain(1);
+  });
+
+  it('RF-07 restringe os comunicados e valida o texto antes do envio', async () => {
+    const server = app.getHttpServer();
+    await request(server).get('/admin/comunicacao/status').expect(401);
+    await request(server)
+      .post('/admin/comunicacao/email')
+      .auth('common-token', { type: 'bearer' })
+      .send({})
+      .expect(403);
+    for (const message of ['         oi        ', 123]) {
+      await request(server)
+        .post('/admin/comunicacao/email')
+        .set(auth)
+        .send({ message, confirm: false })
+        .expect(400);
+    }
+  });
+
   it('CT-RF01-01/02/03/04 cadastra sem admin, confirma resposta e retém ficha Pendente', async () => {
     const r = await request(app.getHttpServer())
       .post('/artistas')

@@ -3,7 +3,6 @@ import {
   Get,
   Post,
   Patch,
-  Put,
   Delete,
   Param,
   Body,
@@ -12,7 +11,6 @@ import {
 import { ArtistasService } from './artistas.service';
 import { AdminOnly } from '../auth/admin-only.decorator';
 import { CreateArtistaDto } from './dto/create-artista.dto';
-import { UpdateArtistaDto } from './dto/update-artista.dto';
 import { UpdateStatusDto } from './dto/update-status.dto';
 
 @Controller('artistas')
@@ -42,15 +40,6 @@ export class ArtistasController {
     @Body() body: UpdateStatusDto,
   ) {
     return this.artistasService.updateStatus(id, body.status);
-  }
-
-  @Put(':id')
-  @AdminOnly()
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: UpdateArtistaDto,
-  ) {
-    return this.artistasService.update(id, body);
   }
 
   @Delete(':id')

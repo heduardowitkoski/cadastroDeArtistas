@@ -131,10 +131,14 @@ export class CommunicationService {
         }
         if (index < recipients.length - 1) await delay(SEND_DELAY_MS);
       }
-      this.logger.log(`Campanha de e-mail concluída: ${sent} enviados, ${failed} falhas.`);
+      this.logger.log(
+        `Campanha de e-mail concluída: ${sent} enviados, ${failed} falhas.`,
+      );
       return { total: recipients.length, sent, failed };
     } catch {
-      this.logger.error('Não foi possível iniciar a campanha de e-mail via SMTP.');
+      this.logger.error(
+        'Não foi possível iniciar a campanha de e-mail via SMTP.',
+      );
       throw new ServiceUnavailableException(
         'O servidor SMTP não aceitou a conexão. Confira host, porta e credenciais.',
       );
@@ -163,12 +167,12 @@ export class CommunicationService {
   private smtpConfigured() {
     return Boolean(
       this.config.get<string>('SMTP_HOST')?.trim() &&
-        this.config.get<string>('SMTP_PORT')?.trim() &&
-        this.config.get<string>('SMTP_USER')?.trim() &&
-        this.config.get<string>('SMTP_PASS') &&
-        this.config.get<string>('SMTP_FROM_EMAIL')?.trim() &&
-        this.config.get<string>('COMMUNICATION_UNSUBSCRIBE_SECRET') &&
-        this.config.get<string>('FRONTEND_URL')?.trim(),
+      this.config.get<string>('SMTP_PORT')?.trim() &&
+      this.config.get<string>('SMTP_USER')?.trim() &&
+      this.config.get<string>('SMTP_PASS') &&
+      this.config.get<string>('SMTP_FROM_EMAIL')?.trim() &&
+      this.config.get<string>('COMMUNICATION_UNSUBSCRIBE_SECRET') &&
+      this.config.get<string>('FRONTEND_URL')?.trim(),
     );
   }
 
@@ -177,7 +181,8 @@ export class CommunicationService {
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new ServiceUnavailableException('SMTP_PORT inválida.');
     }
-    const secure = this.config.get<string>('SMTP_SECURE') === 'true' || port === 465;
+    const secure =
+      this.config.get<string>('SMTP_SECURE') === 'true' || port === 465;
     return nodemailer.createTransport({
       host: this.config.get<string>('SMTP_HOST'),
       port,
@@ -194,53 +199,81 @@ export class CommunicationService {
   }
 
   private fromAddress() {
-    const name = this.config.get<string>('SMTP_FROM_NAME')?.trim() || 'Conselho Municipal de Políticas Culturais de Bagé';
+    const name =
+      this.config.get<string>('SMTP_FROM_NAME')?.trim() ||
+      'Conselho Municipal de Políticas Culturais de Bagé';
     const email = this.config.get<string>('SMTP_FROM_EMAIL')?.trim();
     return { name, address: email };
   }
 
   private unsubscribeSecret() {
     const secret = this.config.get<string>('COMMUNICATION_UNSUBSCRIBE_SECRET');
-    if (!secret) throw new ServiceUnavailableException('Configuração de cancelamento ausente.');
+    if (!secret)
+      throw new ServiceUnavailableException(
+        'Configuração de cancelamento ausente.',
+      );
     return secret;
   }
 
   private unsubscribeToken(artistId: number) {
     const id = String(artistId);
-    const signature = createHmac('sha256', this.unsubscribeSecret()).update(id).digest('base64url');
+    const signature = createHmac('sha256', this.unsubscribeSecret())
+      .update(id)
+      .digest('base64url');
     return `${id}.${signature}`;
   }
 
   private artistIdFromToken(token: string) {
-    if (typeof token !== 'string') throw new BadRequestException('Token de cancelamento inválido.');
+    if (typeof token !== 'string')
+      throw new BadRequestException('Token de cancelamento inválido.');
     const [id, signature, extra] = token.split('.');
     if (!id || !signature || extra !== undefined || !/^\d+$/.test(id)) {
       throw new BadRequestException('Token de cancelamento inválido.');
     }
-    const expected = createHmac('sha256', this.unsubscribeSecret()).update(id).digest('base64url');
+    const expected = createHmac('sha256', this.unsubscribeSecret())
+      .update(id)
+      .digest('base64url');
     const suppliedBytes = Buffer.from(signature);
     const expectedBytes = Buffer.from(expected);
-    if (suppliedBytes.length !== expectedBytes.length || !timingSafeEqual(suppliedBytes, expectedBytes)) {
+    if (
+      suppliedBytes.length !== expectedBytes.length ||
+      !timingSafeEqual(suppliedBytes, expectedBytes)
+    ) {
       throw new BadRequestException('Token de cancelamento inválido.');
     }
     return Number(id);
   }
 
   private unsubscribeUrl(artistId: number) {
-    const frontend = this.config.get<string>('FRONTEND_URL')?.split(',')[0]?.trim();
-    if (!frontend) throw new ServiceUnavailableException('FRONTEND_URL não configurada.');
+    const frontend = this.config
+      .get<string>('FRONTEND_URL')
+      ?.split(',')[0]
+      ?.trim();
+    if (!frontend)
+      throw new ServiceUnavailableException('FRONTEND_URL não configurada.');
     return `${frontend.replace(/\/$/, '')}/comunicacao/cancelar?token=${encodeURIComponent(this.unsubscribeToken(artistId))}`;
   }
 
   private apiBaseUrl() {
-    return (this.config.get<string>('API_PUBLIC_URL') || 'https://cadastro-artistas-api-matheus.onrender.com').replace(/\/$/, '');
+    return (
+      this.config.get<string>('API_PUBLIC_URL') ||
+      'https://cadastro-artistas-api-matheus.onrender.com'
+    ).replace(/\/$/, '');
   }
 }
 
 function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[character] ?? character);
+  return value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character] ?? character,
+  );
 }
 
 function delay(milliseconds: number) {

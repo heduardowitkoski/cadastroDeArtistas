@@ -321,8 +321,8 @@ export default function CadastroArtista() {
         <div className="artista-status" role="status">
           <div className="artista-status-icon" aria-hidden="true"><Clock size={18} aria-hidden="true" /></div>
           <div>
-            <p className="artista-status-title">Seu cadastro está em rascunho</p>
-            <p className="artista-status-sub">Complete todas as etapas e envie para análise dos Gestores do Conselho Municipal de Políticas Culturais.</p>
+            <p className="artista-status-title">Cadastro em preenchimento</p>
+            <p className="artista-status-sub">Os dados não são salvos ao sair desta página. Na última etapa, revise o cadastro e envie para análise do Conselho.</p>
           </div>
           <div
             className="artista-status-pct"
@@ -863,9 +863,6 @@ export default function CadastroArtista() {
                 <ArrowLeft size={16} aria-hidden="true" /> Voltar
               </button>
               <div className="artista-nav-actions">
-                <button type="button" className="btn btn-secondary" onClick={handleSubmit} disabled={loading}>
-                  Salvar rascunho
-                </button>
                 {step < STEPS.length - 1 ? (
                   <button
                     type="button"

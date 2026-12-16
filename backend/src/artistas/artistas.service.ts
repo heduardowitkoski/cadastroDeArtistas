@@ -70,30 +70,42 @@ export class ArtistasService {
 
   async findByOwnerEmail(email: string) {
     const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail) throw new BadRequestException('Conta de artista inválida.');
+    if (!normalizedEmail)
+      throw new BadRequestException('Conta de artista inválida.');
     const { data, error } = (await this.supabaseService
       .getDatabaseClient()
       .from('artistas')
-      .select('id,nome,nome_artistico,cpf_cnpj,email,contato,cidade,area_atuacao,bio,tags,disponibilidade,foto_url,instagram,site,status')
+      .select(
+        'id,nome,nome_artistico,cpf_cnpj,email,contato,cidade,area_atuacao,bio,tags,disponibilidade,foto_url,instagram,site,status',
+      )
       .eq('email', normalizedEmail)
       .limit(2)) as DbResult<Record<string, unknown>[] | null>;
 
     if (error) throwDatabaseError(this.logger, 'artistas', 'select', error);
-    if (!data?.length) throw new NotFoundException('Nenhum cadastro está vinculado a esta conta.');
-    if (data.length > 1) throw new ConflictException('Há mais de um cadastro vinculado a esta conta. Contate o suporte.');
+    if (!data?.length)
+      throw new NotFoundException(
+        'Nenhum cadastro está vinculado a esta conta.',
+      );
+    if (data.length > 1)
+      throw new ConflictException(
+        'Há mais de um cadastro vinculado a esta conta. Contate o suporte.',
+      );
     return data[0];
   }
 
   async updateByOwnerEmail(email: string, updateDto: SelfUpdateArtistaDto) {
     const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail) throw new BadRequestException('Conta de artista inválida.');
+    if (!normalizedEmail)
+      throw new BadRequestException('Conta de artista inválida.');
     const owner = await this.findByOwnerEmail(normalizedEmail);
     const { data, error } = (await this.supabaseService
       .getDatabaseClient()
       .from('artistas')
       .update({ ...updateDto, status: 'Pendente' })
       .eq('id', Number(owner.id))
-      .select('id,nome,nome_artistico,email,contato,cidade,area_atuacao,bio,tags,disponibilidade,foto_url,instagram,site,status')
+      .select(
+        'id,nome,nome_artistico,email,contato,cidade,area_atuacao,bio,tags,disponibilidade,foto_url,instagram,site,status',
+      )
       .single()) as DbResult<Record<string, unknown> | null>;
 
     if (error) throwDatabaseError(this.logger, 'artistas', 'update', error);
@@ -139,12 +151,18 @@ export class ArtistasService {
     try {
       result = await databaseClient
         .from('artistas')
-        .insert([{
-          ...payload,
-          receber_comunicados_email: createDto.receber_comunicados_email === true,
-          comunicados_email_consent_at: createDto.receber_comunicados_email === true ? new Date().toISOString() : null,
-          status: 'Pendente',
-        }])
+        .insert([
+          {
+            ...payload,
+            receber_comunicados_email:
+              createDto.receber_comunicados_email === true,
+            comunicados_email_consent_at:
+              createDto.receber_comunicados_email === true
+                ? new Date().toISOString()
+                : null,
+            status: 'Pendente',
+          },
+        ])
         .select('id')
         .single();
     } catch {

@@ -151,20 +151,51 @@ export function qualityFixture(count = 3) {
       return Promise.resolve(this.execute()).then(resolve);
     }
   }
+  const artistSessions = new Map([
+    [
+      'owner-token',
+      {
+        email: 'artist1@example.test',
+        email_confirmed_at: '2026-10-23T00:00:00Z',
+      },
+    ],
+    [
+      'unconfirmed-token',
+      { email: 'artist1@example.test', email_confirmed_at: null },
+    ],
+    [
+      'unlinked-token',
+      {
+        email: 'unlinked@example.test',
+        email_confirmed_at: '2026-10-23T00:00:00Z',
+      },
+    ],
+  ]);
   const authClient = {
     auth: {
       getUser: (token: string) =>
         Promise.resolve(
-          token === 'admin-token'
+          artistSessions.has(token)
             ? result({
-                user: { id: 'admin-fixture', app_metadata: { role: 'admin' } },
-              })
-            : token === 'common-token'
-              ? result({ user: { id: 'common-fixture', app_metadata: {} } })
-              : {
-                  data: { user: null },
-                  error: { message: 'invalid fixture token' },
+                user: {
+                  id: token,
+                  app_metadata: {},
+                  ...artistSessions.get(token),
                 },
+              })
+            : token === 'admin-token'
+              ? result({
+                  user: {
+                    id: 'admin-fixture',
+                    app_metadata: { role: 'admin' },
+                  },
+                })
+              : token === 'common-token'
+                ? result({ user: { id: 'common-fixture', app_metadata: {} } })
+                : {
+                    data: { user: null },
+                    error: { message: 'invalid fixture token' },
+                  },
         ),
       resend: (options: unknown) => {
         state.emailRequests.push(options);

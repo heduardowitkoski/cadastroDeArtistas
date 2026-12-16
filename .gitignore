@@ -168,8 +168,5 @@ Desktop.ini
 *.old
 *~
 
-
-# =========================================================
-# Contexto do projeto (AGENTS.md e codex/) é versionado.
-# Segredos, dependências e artefatos gerados continuam ignorados acima.
-# =========================================================
+# Dados locais de demonstração
+backend/fixtures/

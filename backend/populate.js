@@ -1,4 +1,5 @@
 const fs = require('fs');
+const path = require('node:path');
 
 async function populate() {
   const API_URL = 'http://localhost:3001/artistas';
@@ -20,7 +21,7 @@ async function populate() {
       bio: 'Artista plástica e pintora bageense com foco em retratos realistas e paisagens urbanas.',
       tags: ['Pintura em Tela', 'Ilustração Digital'],
       disponibilidade: ['Dias úteis', 'Fins de semana'],
-      foto_url: getBase64('/home/heduardo/.gemini/antigravity-ide/brain/8e17117c-fa84-4763-b284-2808c97c12fb/mariana_lins_1788832908025.png'),
+      foto_url: getBase64(path.join(__dirname, 'fixtures', 'mariana_lins.png')),
     },
     {
       nome: 'João Pedroso',
@@ -32,7 +33,7 @@ async function populate() {
       bio: 'Violonista e cantor focado em MPB e música regional gaúcha.',
       tags: ['Música Autoral', 'Cover / Tributo'],
       disponibilidade: ['Eventos noturnos', 'Fins de semana'],
-      foto_url: getBase64('/home/heduardo/.gemini/antigravity-ide/brain/8e17117c-fa84-4763-b284-2808c97c12fb/joao_pedroso_1788832919026.png'),
+      foto_url: getBase64(path.join(__dirname, 'fixtures', 'joao_pedroso.png')),
     },
     {
       nome: 'Companhia Vento Forte',
@@ -44,7 +45,7 @@ async function populate() {
       bio: 'Companhia de teatro independente realizando peças clássicas e intervenções urbanas.',
       tags: ['Teatro de Rua', 'Oficina / Workshop'],
       disponibilidade: ['Fins de semana', 'Feriados'],
-      foto_url: getBase64('/home/heduardo/.gemini/antigravity-ide/brain/8e17117c-fa84-4763-b284-2808c97c12fb/teatro_vento_1788832930617.png'),
+      foto_url: getBase64(path.join(__dirname, 'fixtures', 'teatro_vento.png')),
     },
     {
       nome: 'Ana Rosa Silva',
